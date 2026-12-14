@@ -36,6 +36,23 @@ class FakeProfileApi implements ProfileApi {
   }
 }
 
+class RetryProfileApi extends FakeProfileApi {
+  int loads = 0;
+  HealthProfileModel? saved;
+
+  @override
+  Future<UserProfileModel> getProfile() async {
+    if (++loads == 1) throw StateError('Profile temporarily unavailable');
+    return super.getProfile();
+  }
+
+  @override
+  Future<HealthProfileModel> updateProfile(HealthProfileModel profile) async {
+    saved = profile;
+    return profile;
+  }
+}
+
 class MockAuthNotifier extends AuthNotifier {
   @override
   AuthState build() {
@@ -131,6 +148,50 @@ void main() {
     expect(find.text("Personalized Vitals"), findsOneWidget);
     expect(find.text("Medical History"), findsOneWidget);
     expect(find.text("Lifestyle Factors"), findsOneWidget);
+  });
+
+  testWidgets('profile retry loads existing values before allowing save', (
+    tester,
+  ) async {
+    final api = RetryProfileApi();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [profileApiProvider.overrideWithValue(api)],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const HealthProfileScreen(),
+                  ),
+                ),
+                child: const Text('Open profile'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open profile'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Your health profile could not be loaded.'),
+      findsOneWidget,
+    );
+    expect(find.text('Save'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(api.saved, isNull);
+
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Asthma'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Updated history');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(api.saved?.medicalHistory, 'Updated history');
+    expect(api.saved?.allergies, 'Peanuts');
+    expect(find.text('Open profile'), findsOneWidget);
   });
 
   testWidgets('HeartRiskScreen widget check', (WidgetTester tester) async {

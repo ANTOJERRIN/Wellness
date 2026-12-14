@@ -22,6 +22,7 @@ class _HealthProfileScreenState extends ConsumerState<HealthProfileScreen> {
   final _medications = TextEditingController();
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -40,21 +41,29 @@ class _HealthProfileScreenState extends ConsumerState<HealthProfileScreen> {
   }
 
   Future<void> _loadProfile() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
     try {
       final profileApi = ref.read(profileApiProvider);
       final userProfile = await profileApi.getProfile();
+      if (!mounted) return;
       final profile = userProfile.healthProfile;
       _medHistory.text = profile.medicalHistory;
       _lifestyle.text = profile.lifestyle;
       _symptoms.text = profile.symptoms;
       _allergies.text = profile.allergies;
       _medications.text = profile.medications;
-    } catch (_) {}
-    setState(() => _isLoading = false);
+    } catch (_) {
+      if (mounted) setState(() => _loadFailed = true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   Future<void> _saveProfile() async {
+    if (_isLoading || _loadFailed || _isSaving) return;
     setState(() => _isSaving = true);
     try {
       final profileApi = ref.read(profileApiProvider);
@@ -78,7 +87,8 @@ class _HealthProfileScreenState extends ConsumerState<HealthProfileScreen> {
             ),
             backgroundColor: const Color(0xFF1E293B),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10)),
+              borderRadius: BorderRadius.circular(10),
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -93,8 +103,9 @@ class _HealthProfileScreenState extends ConsumerState<HealthProfileScreen> {
           ),
         );
       }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
-    setState(() => _isSaving = false);
   }
 
   @override
@@ -103,7 +114,7 @@ class _HealthProfileScreenState extends ConsumerState<HealthProfileScreen> {
       appBar: AppBar(
         title: const Text("Personalized Vitals"),
         actions: [
-          if (!_isLoading)
+          if (!_isLoading && !_loadFailed)
             TextButton.icon(
               onPressed: _isSaving ? null : _saveProfile,
               icon: _isSaving
@@ -111,22 +122,47 @@ class _HealthProfileScreenState extends ConsumerState<HealthProfileScreen> {
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.save_outlined,
-                      color: Color(0xFF10B981), size: 18),
-              label: const Text("Save",
-                  style: TextStyle(color: Color(0xFF10B981))),
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.save_outlined,
+                      color: Color(0xFF10B981),
+                      size: 18,
+                    ),
+              label: const Text(
+                "Save",
+                style: TextStyle(color: Color(0xFF10B981)),
+              ),
             ),
         ],
       ),
       body: _isLoading
           ? const LoadingView(message: "Loading profile...")
+          : _loadFailed
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Your health profile could not be loaded.'),
+                    TextButton(
+                      onPressed: _loadProfile,
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
                 // Info banner
                 MedicalDisclaimerBanner(
-                  message: "Providing your health context helps Wellness give more personalized and relevant responses.",
+                  message:
+                      "Providing your health context helps Wellness give more personalized and relevant responses.",
                   icon: Icons.info_outline,
                   color: const Color(0xFF3B82F6),
                 ),
@@ -197,9 +233,10 @@ class _HealthProfileScreenState extends ConsumerState<HealthProfileScreen> {
           children: [
             Icon(icon, color: const Color(0xFF10B981), size: 18),
             const SizedBox(width: 8),
-            Text(label,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w600, fontSize: 14)),
+            Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -208,12 +245,10 @@ class _HealthProfileScreenState extends ConsumerState<HealthProfileScreen> {
           maxLines: 3,
           decoration: InputDecoration(
             helperText: helper,
-            helperStyle:
-                TextStyle(color: Colors.grey.shade600, fontSize: 12),
+            helperStyle: TextStyle(color: Colors.grey.shade600, fontSize: 12),
           ),
         ),
       ],
     );
   }
 }
-
