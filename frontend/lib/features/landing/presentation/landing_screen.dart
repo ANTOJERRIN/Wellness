@@ -648,33 +648,36 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                   ),
                   child: Column(
                     children: [
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 4),
-                        title: Text(
-                          faq["q"]!,
-                          style: TextStyle(
-                            color: expanded
-                                ? Colors.white
-                                : const Color(0xFFCCCCCC),
-                            fontSize: 15,
-                            fontWeight: expanded
-                                ? FontWeight.w600
-                                : FontWeight.normal,
+                      Material(
+                        type: MaterialType.transparency,
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 4),
+                          title: Text(
+                            faq["q"]!,
+                            style: TextStyle(
+                              color: expanded
+                                  ? Colors.white
+                                  : const Color(0xFFCCCCCC),
+                              fontSize: 15,
+                              fontWeight: expanded
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                            ),
                           ),
-                        ),
-                        trailing: AnimatedRotation(
-                          turns: expanded ? 0.5 : 0,
-                          duration: const Duration(milliseconds: 200),
-                          child: Icon(
-                            Icons.keyboard_arrow_down,
-                            color: expanded
-                                ? const Color(0xFF3B82F6)
-                                : Colors.grey,
+                          trailing: AnimatedRotation(
+                            turns: expanded ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 200),
+                            child: Icon(
+                              Icons.keyboard_arrow_down,
+                              color: expanded
+                                  ? const Color(0xFF3B82F6)
+                                  : Colors.grey,
+                            ),
                           ),
+                          onTap: () => setState(
+                              () => _faqExpanded[index] = !expanded),
                         ),
-                        onTap: () => setState(
-                            () => _faqExpanded[index] = !expanded),
                       ),
                       if (expanded)
                         Padding(
