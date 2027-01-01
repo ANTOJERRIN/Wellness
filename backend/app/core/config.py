@@ -42,8 +42,8 @@ class Settings(BaseSettings):
         if not self.GEMINI_MODEL.strip() or self.GEMINI_TIMEOUT_SECONDS <= 0:
             raise ValueError("Gemini requires a model name and a positive timeout")
         frontend_url = urlsplit(self.FRONTEND_URL)
-        if frontend_url.scheme not in {"http", "https"} or not frontend_url.netloc or frontend_url.query or frontend_url.fragment:
-            raise ValueError("FRONTEND_URL must be an HTTP(S) URL without query or fragment")
+        if frontend_url.scheme not in {"http", "https"} or not frontend_url.netloc or frontend_url.query or frontend_url.fragment or frontend_url.username is not None or frontend_url.password is not None:
+            raise ValueError("FRONTEND_URL must be an HTTP(S) URL without credentials, query or fragment")
         if self.SMTP_USE_TLS and self.SMTP_USE_SSL:
             raise ValueError("Choose SMTP_USE_TLS or SMTP_USE_SSL, not both")
         if not 1 <= self.SMTP_PORT <= 65535 or self.SMTP_TIMEOUT_SECONDS <= 0:
